@@ -24,7 +24,7 @@ function createDefaultItinerary() {
         koreanTag: '해운대 · 광안리',
         accent: 'ocean',
         items: [
-            {
+          {
             id: 'd1-i1',
             text: '21:40 抵達釜山金海機場（TW676）',
             time: '',
@@ -34,7 +34,7 @@ function createDefaultItinerary() {
           },
           {
             id: 'd1-i2',
-            text: '機場計程車 → 廣安里／海雲台住宿',
+            text: '機場計程車 → 廣安里住宿',
             time: '',
             category: 'transport',
             note: '',
@@ -42,7 +42,23 @@ function createDefaultItinerary() {
           },
           {
             id: 'd1-i3',
-            text: '水邊最高豬肉湯飯/ 味贊王鹽烤肉',
+            text: '機場計程車 → 海雲台住宿',
+            time: '',
+            category: 'transport',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd1-i4',
+            text: '水邊最高豬肉湯飯',
+            time: '',
+            category: 'food',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd1-i5',
+            text: '味贊王鹽烤肉',
             time: '',
             category: 'food',
             note: '',
@@ -60,7 +76,7 @@ function createDefaultItinerary() {
         items: [
           {
             id: 'd2-i1',
-            text: '海雲台市場小吃 / 自然島鹽麵包 / 大海鮑魚粥',
+            text: '海雲台市場小吃',
             time: '',
             category: 'food',
             note: '',
@@ -68,7 +84,7 @@ function createDefaultItinerary() {
           },
           {
             id: 'd2-i2',
-            text: 'SEA LIFE 水族館 / X the Sky 觀景台',
+            text: 'SEA LIFE 水族館',
             time: '',
             category: 'spot',
             note: '',
@@ -76,7 +92,7 @@ function createDefaultItinerary() {
           },
           {
             id: 'd2-i3',
-            text: '天空膠囊列車（青沙浦－尾浦）/ 青沙浦平交道',
+            text: 'X the Sky 觀景台',
             time: '',
             category: 'spot',
             note: '',
@@ -84,7 +100,7 @@ function createDefaultItinerary() {
           },
           {
             id: 'd2-i4',
-            text: '青沙浦天空步道 / 海岸列車',
+            text: '天空膠囊列車（尾浦－青沙浦）',
             time: '',
             category: 'spot',
             note: '',
@@ -92,9 +108,65 @@ function createDefaultItinerary() {
           },
           {
             id: 'd2-i5',
-            text: 'Diart 麵包 / 老虎冰淇淋 / Club D Oasis 汗蒸幕',
+            text: '青沙浦平交道',
             time: '',
-            category: 'relax',
+            category: 'spot',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd2-i6',
+            text: '青沙浦天空步道',
+            time: '',
+            category: 'spot',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd2-i7',
+            text: '海岸列車',
+            time: '',
+            category: 'spot',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd2-i8',
+            text: 'Diart 麵包',
+            time: '',
+            category: 'cafe',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd2-i9',
+            text: '自然島鹽麵包',
+            time: '',
+            category: 'food',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd2-i10',
+            text: '大海鮑魚粥',
+            time: '',
+            category: 'food',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd2-i11',
+            text: '老虎冰淇淋',
+            time: '',
+            category: 'cafe',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd2-i12',
+            text: 'Club D Oasis 汗蒸幕',
+            time: '',
+            category: 'spot',
             note: '',
             done: false
           }
@@ -110,7 +182,7 @@ function createDefaultItinerary() {
         items: [
           {
             id: 'd3-i1',
-            text: '甘川文化村 → 松島海上纜車',
+            text: '甘川文化村',
             time: '',
             category: 'spot',
             note: '',
@@ -126,17 +198,41 @@ function createDefaultItinerary() {
           },
           {
             id: 'd3-i3',
-            text: '札嘎其帝王蟹 / BIFF 糖餅 / 國際市場',
+            text: '松島海上纜車',
+            time: '',
+            category: 'spot',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd3-i4',
+            text: '札嘎其帝王蟹',
             time: '',
             category: 'food',
             note: '',
             done: false
           },
           {
-            id: 'd3-i4',
+            id: 'd3-i5',
             text: '31cm 海鮮刀削麵',
             time: '',
             category: 'food',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd3-i6',
+            text: 'BIFF 廣場',
+            time: '',
+            category: 'spot',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd3-i7',
+            text: '國際市場',
+            time: '',
+            category: 'spot',
             note: '',
             done: false
           }
@@ -194,7 +290,7 @@ function createDefaultItinerary() {
         items: [
           {
             id: 'd5-i1',
-            text: 'Allsunday 貝果 / Nasari 食堂 / 安木豬肉湯飯',
+            text: 'Allsunday 貝果',
             time: '',
             category: 'food',
             note: '',
@@ -202,7 +298,7 @@ function createDefaultItinerary() {
           },
           {
             id: 'd5-i2',
-            text: 'Coffee & Bakery / 83獬豸',
+            text: 'Coffee & Bakery',
             time: '',
             category: 'cafe',
             note: '',
@@ -223,6 +319,30 @@ function createDefaultItinerary() {
             category: 'spot',
             note: '',
             done: false
+          },
+          {
+            id: 'd5-i5',
+            text: 'Nasari 食堂',
+            time: '',
+            category: 'food',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd5-i6',
+            text: '安木豬肉湯飯',
+            time: '',
+            category: 'food',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd5-i7',
+            text: '83獬豸- 燒烤',
+            time: '',
+            category: 'food',
+            note: '',
+            done: false
           }
         ]
       },
@@ -236,7 +356,7 @@ function createDefaultItinerary() {
         items: [
           {
             id: 'd6-i1',
-            text: 'Egg Drop 三明治 / DUPLIT 咖啡',
+            text: 'Egg Drop 三明治',
             time: '',
             category: 'cafe',
             note: '',
@@ -244,14 +364,22 @@ function createDefaultItinerary() {
           },
           {
             id: 'd6-i2',
-            text: '搭乘金海機場巴士',
+            text: 'DUPLIT 咖啡',
+            time: '',
+            category: 'cafe',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd6-i3',
+            text: '搭乘金海機場巴士/計程車',
             time: '',
             category: 'transport',
             note: '',
             done: false
           },
           {
-            id: 'd6-i3',
+            id: 'd6-i4',
             text: '15:00 金海機場返程（TW675）',
             time: '',
             category: 'transport',
