@@ -100,6 +100,8 @@
     closeDayModal: document.getElementById('closeDayModal'),
     cancelDayModal: document.getElementById('cancelDayModal'),
     confirmModal: document.getElementById('confirmModal'),
+    confirmTitle: document.getElementById('confirmTitle'),
+    confirmMessage: document.getElementById('confirmMessage'),
     closeConfirmModal: document.getElementById('closeConfirmModal'),
     cancelConfirmBtn: document.getElementById('cancelConfirmBtn'),
     acceptConfirmBtn: document.getElementById('acceptConfirmBtn')
@@ -109,6 +111,7 @@
   let syncTimer = null;
   let syncMode = 'sse'; // 'sse' | 'vercel'
   let activeEditingDayId = null;
+  let pendingConfirmAction = null;
   let toastTimer = null;
 
   function loadOrCreateIdentity() {
@@ -908,8 +911,20 @@
       setEditingPresence(dayId);
       renderDaysGrid();
     } else if (action === 'delete-item') {
-      day.items.splice(idx, 1);
-      persistItinerary('已刪除行程');
+      const targetItem = day.items[idx];
+      openConfirmDialog({
+        title: '確定刪除此行程？',
+        message: `即將刪除「${targetItem.text}」，確定要移除嗎？`,
+        confirmLabel: '確定刪除',
+        onConfirm: () => {
+          const currentDay = findDay(dayId);
+          if (!currentDay) return;
+          const currentIdx = currentDay.items.findIndex((i) => i.id === itemId);
+          if (currentIdx === -1) return;
+          currentDay.items.splice(currentIdx, 1);
+          persistItinerary('已刪除行程');
+        }
+      });
     } else if (action === 'move-up' && idx > 0) {
       [day.items[idx - 1], day.items[idx]] = [day.items[idx], day.items[idx - 1]];
       persistItinerary('已調整順序');
@@ -1162,9 +1177,18 @@
         const editorEl = actionBtn.closest('.member-editor-inline');
         const targetId = editorEl?.dataset.memberEditor;
         if (targetId && targetId !== '__new__') {
-          state.itinerary.members = members.filter((m) => m.id !== targetId);
-          state.editingMemberId = null;
-          persistItinerary('已移除旅行成員');
+          const member = members.find((m) => m.id === targetId);
+          openConfirmDialog({
+            title: '確定移除旅行成員？',
+            message: `即將從旅行成員移除「${member ? member.name : ''}」，確定要繼續嗎？`,
+            confirmLabel: '確定移除',
+            onConfirm: () => {
+              const latestMembers = Array.isArray(state.itinerary?.members) ? state.itinerary.members : [];
+              state.itinerary.members = latestMembers.filter((m) => m.id !== targetId);
+              state.editingMemberId = null;
+              persistItinerary('已移除旅行成員');
+            }
+          });
         }
       }
     });
@@ -1274,12 +1298,22 @@
   els.deleteDayFromModal.addEventListener('click', () => {
     const id = els.dayModalId.value;
     if (!id || state.itinerary.days.length <= 1) return;
-    state.itinerary.days = state.itinerary.days
-      .filter((d) => d.id !== id)
-      .map((d, idx) => ({ ...d, dayNumber: idx + 1 }));
-    state.selectedDayId = 'all';
-    closeDayModal();
-    persistItinerary('已刪除天數卡片');
+    const day = findDay(id);
+    if (!day) return;
+    const itemCount = Array.isArray(day.items) ? day.items.length : 0;
+    openConfirmDialog({
+      title: `確定刪除 Day ${day.dayNumber}？`,
+      message: `即將刪除「Day ${day.dayNumber}｜${day.title}」${itemCount > 0 ? `及其中的 ${itemCount} 個行程` : ''}，刪除後將同步給所有旅伴。`,
+      confirmLabel: '確定刪除',
+      onConfirm: () => {
+        state.itinerary.days = state.itinerary.days
+          .filter((d) => d.id !== id)
+          .map((d, idx) => ({ ...d, dayNumber: idx + 1 }));
+        state.selectedDayId = 'all';
+        closeDayModal();
+        persistItinerary('已刪除天數卡片');
+      }
+    });
   });
 
   // Copy Itinerary as Clean Text (for LINE / Notes)
@@ -1319,13 +1353,19 @@
     }
   });
 
-  // Reset to Default Itinerary
-  els.resetBtn.addEventListener('click', () => {
+  // Reusable Confirm Dialog (for item delete, day delete, member delete, and reset)
+  function openConfirmDialog({ title, message, confirmLabel = '確定', onConfirm }) {
+    els.confirmTitle.textContent = title;
+    els.confirmMessage.textContent = message;
+    els.acceptConfirmBtn.textContent = confirmLabel;
+    pendingConfirmAction = onConfirm;
     els.confirmModal.hidden = false;
-  });
+    setTimeout(() => els.cancelConfirmBtn.focus(), 30);
+  }
 
   const closeConfirm = () => {
     els.confirmModal.hidden = true;
+    pendingConfirmAction = null;
   };
   els.closeConfirmModal.addEventListener('click', closeConfirm);
   els.cancelConfirmBtn.addEventListener('click', closeConfirm);
@@ -1333,24 +1373,45 @@
     if (evt.target === els.confirmModal) closeConfirm();
   });
 
-  els.acceptConfirmBtn.addEventListener('click', async () => {
-    closeConfirm();
-    try {
-      const res = await fetch('/api/itinerary/reset', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ updatedBy: identity.name })
-      });
-      if (!res.ok) throw new Error('Reset failed');
-      const data = await res.json();
-      state.itinerary = data.itinerary;
-      state.selectedDayId = 'all';
-      state.selectedCategory = 'all';
-      renderAll();
-      showToast('已還原為釜山 6 日預設行程');
-    } catch {
-      showToast('重設失敗，請稍後再試');
+  document.addEventListener('keydown', (evt) => {
+    if (evt.key === 'Escape' && !els.confirmModal.hidden) {
+      closeConfirm();
     }
+  });
+
+  els.acceptConfirmBtn.addEventListener('click', async () => {
+    const action = pendingConfirmAction;
+    closeConfirm();
+    if (typeof action === 'function') {
+      await action();
+    }
+  });
+
+  // Reset to Default Itinerary
+  els.resetBtn.addEventListener('click', () => {
+    openConfirmDialog({
+      title: '重設為預設行程？',
+      message: '這會將所有卡片還原成原本的釜山 Day 1–Day 6 預設行程，並同步更新給所有在線旅伴。',
+      confirmLabel: '確定重設',
+      onConfirm: async () => {
+        try {
+          const res = await fetch('/api/itinerary/reset', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updatedBy: identity.name })
+          });
+          if (!res.ok) throw new Error('Reset failed');
+          const data = await res.json();
+          state.itinerary = data.itinerary;
+          state.selectedDayId = 'all';
+          state.selectedCategory = 'all';
+          renderAll();
+          showToast('已還原為釜山 6 日預設行程');
+        } catch {
+          showToast('重設失敗，請稍後再試');
+        }
+      }
+    });
   });
 
   // Boot
