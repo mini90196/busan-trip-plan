@@ -32,6 +32,17 @@
     '#b86b77'
   ];
 
+  const MEMBER_COLORS = [
+    'ocean',
+    'terracotta',
+    'sage',
+    'lavender',
+    'rose',
+    'sand',
+    'sky',
+    'olive'
+  ];
+
   // Persistent anonymous guest identity (no login required)
   const IDENTITY_KEY = 'busan_guest_identity_v1';
   const identity = loadOrCreateIdentity();
@@ -45,6 +56,8 @@
     selectedCategory: 'all',
     editingItem: null, // { dayId, itemId }
     addingInDayId: null,
+    editingMemberId: null, // member.id | '__new__' | null
+    editingMemberColor: 'ocean',
     modalAccent: 'ocean',
     dragPayload: null
   };
@@ -62,6 +75,7 @@
     nicknameInput: document.getElementById('nicknameInput'),
     tripTitle: document.getElementById('tripTitle'),
     tripSubtitle: document.getElementById('tripSubtitle'),
+    memberTags: document.getElementById('memberTags'),
     statDays: document.getElementById('statDays'),
     statItems: document.getElementById('statItems'),
     statDone: document.getElementById('statDone'),
@@ -346,10 +360,85 @@
     });
   }
 
+  function renderMembers() {
+    if (!state.itinerary || !els.memberTags) return;
+    const members = Array.isArray(state.itinerary.members) ? state.itinerary.members : [];
+
+    const renderSwatches = (selectedColor) =>
+      MEMBER_COLORS.map(
+        (c) =>
+          `<button type="button" class="member-color-dot ${c === selectedColor ? 'is-selected' : ''}" data-member-color="${c}" data-color="${c}" title="切換標籤色"></button>`
+      ).join('');
+
+    const chipsHtml = members
+      .map((m) => {
+        if (state.editingMemberId === m.id) {
+          return `
+            <span class="member-editor-inline" data-member-editor="${escapeHtml(m.id)}">
+              <input
+                type="text"
+                class="member-editor-input"
+                value="${escapeHtml(m.name)}"
+                maxlength="20"
+                placeholder="成員名稱"
+                data-member-autofocus="true"
+              />
+              <span class="member-color-dots">${renderSwatches(state.editingMemberColor)}</span>
+              <button type="button" class="member-ed-btn is-save" data-member-action="save">儲存</button>
+              <button type="button" class="member-ed-btn is-del" data-member-action="delete" title="移除成員">刪除</button>
+              <button type="button" class="member-ed-btn" data-member-action="cancel">取消</button>
+            </span>
+          `;
+        }
+        return `
+          <button
+            type="button"
+            class="member-chip"
+            data-color="${escapeHtml(m.color || 'ocean')}"
+            data-member-action="edit"
+            data-member-id="${escapeHtml(m.id)}"
+            title="點擊編輯成員名稱或顏色"
+          >
+            <span class="member-chip-dot" aria-hidden="true"></span>
+            <span>${escapeHtml(m.name)}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    const addHtml =
+      state.editingMemberId === '__new__'
+        ? `
+          <span class="member-editor-inline" data-member-editor="__new__">
+            <input
+              type="text"
+              class="member-editor-input"
+              value=""
+              maxlength="20"
+              placeholder="新成員名稱"
+              data-member-autofocus="true"
+            />
+            <span class="member-color-dots">${renderSwatches(state.editingMemberColor)}</span>
+            <button type="button" class="member-ed-btn is-save" data-member-action="save">加入</button>
+            <button type="button" class="member-ed-btn" data-member-action="cancel">取消</button>
+          </span>
+        `
+        : `<button type="button" class="member-add-btn" data-member-action="open-add" title="新增旅行成員">＋ 新增</button>`;
+
+    els.memberTags.innerHTML = chipsHtml + addHtml;
+
+    const input = els.memberTags.querySelector('[data-member-autofocus="true"]');
+    if (input) {
+      input.focus();
+      input.select();
+    }
+  }
+
   function renderHeaderAndStats() {
     if (!state.itinerary) return;
     els.tripTitle.textContent = state.itinerary.title || '釜山 6 日慢遊手帖';
     els.tripSubtitle.textContent = state.itinerary.subtitle || 'BUSAN TRIP';
+    renderMembers();
 
     const days = state.itinerary.days || [];
     const allItems = days.flatMap((d) => d.items || []);
@@ -891,6 +980,102 @@
   attachInlineHeroEdit(els.tripTitle, 'title', 'inline-title-input');
   attachInlineHeroEdit(els.tripSubtitle, 'subtitle', 'inline-subtitle-input');
 
+  // Editable Travel Member Color Chips
+  function commitMemberEditor(editorEl) {
+    if (!state.itinerary) return;
+    if (!Array.isArray(state.itinerary.members)) state.itinerary.members = [];
+    const targetId = editorEl.dataset.memberEditor;
+    const input = editorEl.querySelector('.member-editor-input');
+    const name = input ? input.value.trim() : '';
+    const color = state.editingMemberColor || 'ocean';
+
+    if (!name) {
+      showToast('請輸入成員名稱');
+      if (input) input.focus();
+      return;
+    }
+
+    if (targetId === '__new__') {
+      state.itinerary.members.push({
+        id: `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+        name,
+        color
+      });
+      state.editingMemberId = null;
+      persistItinerary(`已加入成員「${name}」`);
+    } else {
+      const member = state.itinerary.members.find((m) => m.id === targetId);
+      if (member) {
+        member.name = name;
+        member.color = color;
+      }
+      state.editingMemberId = null;
+      persistItinerary('已更新旅行成員');
+    }
+  }
+
+  if (els.memberTags) {
+    els.memberTags.addEventListener('click', (evt) => {
+      const colorBtn = evt.target.closest('[data-member-color]');
+      if (colorBtn) {
+        state.editingMemberColor = colorBtn.dataset.memberColor;
+        const editorEl = colorBtn.closest('.member-editor-inline');
+        if (editorEl) {
+          editorEl.querySelectorAll('[data-member-color]').forEach((b) => {
+            b.classList.toggle('is-selected', b.dataset.memberColor === state.editingMemberColor);
+          });
+          editorEl.querySelector('.member-editor-input')?.focus();
+        }
+        return;
+      }
+
+      const actionBtn = evt.target.closest('[data-member-action]');
+      if (!actionBtn || !state.itinerary) return;
+      const action = actionBtn.dataset.memberAction;
+      const members = Array.isArray(state.itinerary.members) ? state.itinerary.members : [];
+
+      if (action === 'open-add') {
+        state.editingMemberId = '__new__';
+        state.editingMemberColor = MEMBER_COLORS[members.length % MEMBER_COLORS.length];
+        renderMembers();
+      } else if (action === 'edit') {
+        const id = actionBtn.dataset.memberId;
+        const member = members.find((m) => m.id === id);
+        if (!member) return;
+        state.editingMemberId = member.id;
+        state.editingMemberColor = member.color || 'ocean';
+        renderMembers();
+      } else if (action === 'cancel') {
+        state.editingMemberId = null;
+        renderMembers();
+      } else if (action === 'save') {
+        const editorEl = actionBtn.closest('.member-editor-inline');
+        if (editorEl) commitMemberEditor(editorEl);
+      } else if (action === 'delete') {
+        const editorEl = actionBtn.closest('.member-editor-inline');
+        const targetId = editorEl?.dataset.memberEditor;
+        if (targetId && targetId !== '__new__') {
+          state.itinerary.members = members.filter((m) => m.id !== targetId);
+          state.editingMemberId = null;
+          persistItinerary('已移除旅行成員');
+        }
+      }
+    });
+
+    els.memberTags.addEventListener('keydown', (evt) => {
+      const editorEl = evt.target.closest('.member-editor-inline');
+      if (!editorEl) return;
+      if (evt.key === 'Enter' && !evt.isComposing) {
+        evt.preventDefault();
+        commitMemberEditor(editorEl);
+      } else if (evt.key === 'Escape') {
+        evt.preventDefault();
+        state.editingMemberId = null;
+        renderMembers();
+      }
+    });
+  }
+
   // Day Card Modal (Add / Edit Day)
   function selectModalAccent(accent) {
     state.modalAccent = accent;
@@ -993,7 +1178,12 @@
   // Copy Itinerary as Clean Text (for LINE / Notes)
   els.copyTextBtn.addEventListener('click', async () => {
     if (!state.itinerary) return;
-    const lines = [`${state.itinerary.title}（${state.itinerary.subtitle}）`, ''];
+    const members = Array.isArray(state.itinerary.members) ? state.itinerary.members : [];
+    const lines = [`${state.itinerary.title}（${state.itinerary.subtitle}）`];
+    if (members.length > 0) {
+      lines.push(`旅行成員：${members.map((m) => m.name).join('、')}`);
+    }
+    lines.push('');
     for (const day of state.itinerary.days) {
       lines.push(`Day ${day.dayNumber}｜${day.date ? `${day.date} ` : ''}${day.title}`);
       if (day.items.length === 0) {

@@ -2,7 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
-const { createDefaultItinerary } = require('./data/default-itinerary');
+const { createDefaultItinerary, createDefaultMembers } = require('./data/default-itinerary');
 
 const PORT = Number(process.env.PORT) || 3456;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -84,6 +84,10 @@ async function loadItinerary() {
       if (typeof raw === 'string' && raw.trim()) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.days)) {
+          if (!Array.isArray(parsed.members)) {
+            parsed.members = createDefaultMembers();
+            await upstashCommand(['SET', REDIS_KEY, JSON.stringify(parsed)]);
+          }
           console.log(`[Store] Loaded itinerary from Upstash Redis (${REDIS_KEY})`);
           return parsed;
         }
@@ -99,7 +103,13 @@ async function loadItinerary() {
   }
 
   const local = loadLocalFile();
-  if (local) return local;
+  if (local) {
+    if (!Array.isArray(local.members)) {
+      local.members = createDefaultMembers();
+      try { saveLocalFile(local); } catch { /* ignore */ }
+    }
+    return local;
+  }
 
   const defaults = createDefaultItinerary();
   try {
@@ -197,6 +207,18 @@ function sanitizeText(value, maxLen = 240) {
 function sanitizeItinerary(input) {
   const allowedCategories = new Set(['food', 'spot', 'cafe', 'transport', 'shopping', 'relax']);
   const allowedAccents = new Set(['ocean', 'sky', 'terracotta', 'sage', 'lavender', 'sand']);
+  const allowedMemberColors = new Set(['ocean', 'terracotta', 'sage', 'lavender', 'rose', 'sand', 'sky', 'olive']);
+
+  const rawMembers = Array.isArray(input.members)
+    ? input.members.slice(0, 30)
+    : createDefaultMembers();
+  const cleanMembers = rawMembers
+    .map((m, idx) => ({
+      id: sanitizeText(String(m?.id || `m-${idx + 1}-${Date.now()}`), 60),
+      name: sanitizeText(typeof m === 'string' ? m : (m?.name || ''), 30),
+      color: allowedMemberColors.has(m?.color) ? m.color : 'ocean'
+    }))
+    .filter((m) => m.name.length > 0);
 
   const days = Array.isArray(input.days) ? input.days.slice(0, 20) : [];
   const cleanDays = days.map((day, idx) => {
@@ -222,6 +244,7 @@ function sanitizeItinerary(input) {
   return {
     title: sanitizeText(input.title || '釜山 6 日慢遊手帖', 80) || '釜山 6 日慢遊手帖',
     subtitle: sanitizeText(input.subtitle || 'BUSAN TRIP', 100),
+    members: cleanMembers,
     updatedAt: new Date().toISOString(),
     updatedBy: sanitizeText(input.updatedBy || '', 40),
     days: cleanDays

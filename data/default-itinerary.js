@@ -1,7 +1,19 @@
+function createDefaultMembers() {
+  return [
+    { id: 'm-1', name: '一飛', color: 'ocean' },
+    { id: 'm-2', name: '祐祐', color: 'terracotta' },
+    { id: 'm-3', name: '議文', color: 'sage' },
+    { id: 'm-4', name: 'SMALL', color: 'lavender' },
+    { id: 'm-5', name: '小柔', color: 'rose' },
+    { id: 'm-6', name: 'Jack', color: 'sand' }
+  ];
+}
+
 function createDefaultItinerary() {
   return {
     title: '釜山 6 日慢遊手帖',
     subtitle: 'BUSAN TRIP · 2026.04.06 — 04.11',
+    members: createDefaultMembers(),
     updatedAt: new Date().toISOString(),
     days: [
       {
@@ -244,4 +256,4 @@ function createDefaultItinerary() {
   };
 }
 
-module.exports = { createDefaultItinerary };
+module.exports = { createDefaultItinerary, createDefaultMembers };
