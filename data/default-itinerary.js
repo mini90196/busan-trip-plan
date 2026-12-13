@@ -24,9 +24,9 @@ function createDefaultItinerary() {
         koreanTag: '해운대 · 광안리',
         accent: 'ocean',
         items: [
-          {
+            {
             id: 'd1-i1',
-            text: '機場計程車 → 廣安里／海雲台住宿',
+            text: '21:40 抵達釜山金海機場（TW676）',
             time: '',
             category: 'transport',
             note: '',
@@ -34,6 +34,14 @@ function createDefaultItinerary() {
           },
           {
             id: 'd1-i2',
+            text: '機場計程車 → 廣安里／海雲台住宿',
+            time: '',
+            category: 'transport',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd1-i3',
             text: '水邊最高豬肉湯飯/ 味贊王鹽烤肉',
             time: '',
             category: 'food',
