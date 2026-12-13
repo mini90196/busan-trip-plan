@@ -11,7 +11,7 @@ function createDefaultMembers() {
 
 function createDefaultItinerary() {
   return {
-    title: '釜山 6 日慢遊手帖',
+    title: '釜山6日親子慢遊',
     subtitle: 'BUSAN TRIP · 2026.04.06 — 04.11',
     members: createDefaultMembers(),
     updatedAt: new Date().toISOString(),

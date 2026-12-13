@@ -543,7 +543,7 @@
 
   function renderHeaderAndStats() {
     if (!state.itinerary) return;
-    els.tripTitle.textContent = state.itinerary.title || '釜山 6 日慢遊手帖';
+    els.tripTitle.textContent = state.itinerary.title || '釜山6日親子慢遊';
     els.tripSubtitle.textContent = state.itinerary.subtitle || 'BUSAN TRIP';
     renderMembers();
 
