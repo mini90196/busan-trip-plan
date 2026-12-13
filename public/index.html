@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>釜山 6 日慢遊手帖 · 부산 여행</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Gowun+Batang:wght@400;700&family=Noto+Sans+TC:wght@300;400;500;600&family=Noto+Serif+TC:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- Top Editorial Bar with Live Presence Lamp -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-mark">
+        <span class="brand-kr">부산 여행</span>
+        <span class="brand-divider">·</span>
+        <span class="brand-en">BUSAN TRIP PLANNER</span>
+      </div>
+
+      <div class="presence-wrap">
+        <button
+          id="presenceBtn"
+          class="presence-pill"
+          type="button"
+          aria-expanded="false"
+          aria-controls="presencePopover"
+          title="查看目前在線旅伴或更改暱稱"
+        >
+          <span id="statusLamp" class="status-lamp is-connecting" aria-hidden="true"></span>
+          <span id="presenceLabel" class="presence-label">連線中…</span>
+          <span id="presenceAvatars" class="presence-avatars" aria-hidden="true"></span>
+        </button>
+
+        <div id="presencePopover" class="presence-popover" hidden>
+          <div class="popover-head">
+            <div>
+              <div class="popover-title">線上共編旅伴</div>
+              <div class="popover-sub">免登入即時同步 · 燈號亮起代表在線上</div>
+            </div>
+            <span id="popoverSyncBadge" class="sync-badge">即時同步中</span>
+          </div>
+
+          <ul id="presenceList" class="presence-list"></ul>
+
+          <form id="nicknameForm" class="nickname-form">
+            <label for="nicknameInput" class="nickname-label">我的顯示暱稱（選填）</label>
+            <div class="nickname-row">
+              <input
+                id="nicknameInput"
+                type="text"
+                maxlength="20"
+                placeholder="輸入暱稱，例如：海雲台旅人"
+                autocomplete="off"
+              />
+              <button type="submit" class="btn-mini">套用</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero / Travel Ticket Header -->
+    <section class="hero-card">
+      <div class="hero-main">
+        <div class="hero-eyebrow">
+          <span class="pill-korean">봄날의 부산</span>
+          <span id="tripSubtitle" class="hero-subtitle" title="點擊可編輯日期副標">BUSAN TRIP · 2026.04.06 — 04.11</span>
+        </div>
+        <h1 id="tripTitle" class="hero-title" title="點擊可編輯旅程標題">釜山 6 日慢遊手帖</h1>
+        <p class="hero-desc">
+          點擊任意行程即可線上編輯、自由增減或拖曳排序，所有修改將即時同步給同頁旅伴。
+        </p>
+      </div>
+
+      <div class="hero-meta">
+        <div class="stat-box">
+          <span class="stat-label">DAYS</span>
+          <span id="statDays" class="stat-value">06</span>
+        </div>
+        <div class="stat-divider" aria-hidden="true"></div>
+        <div class="stat-box">
+          <span class="stat-label">SPOTS</span>
+          <span id="statItems" class="stat-value">22</span>
+        </div>
+        <div class="stat-divider" aria-hidden="true"></div>
+        <div class="stat-box">
+          <span class="stat-label">DONE</span>
+          <span id="statDone" class="stat-value">00</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls & Filters -->
+    <section class="toolbar" aria-label="行程篩選與工具">
+      <div class="filter-group">
+        <div id="dayFilterPills" class="pill-row"></div>
+        <div id="categoryFilterPills" class="pill-row pill-row-subtle"></div>
+      </div>
+
+      <div class="action-group">
+        <button id="addDayBtn" class="btn btn-primary" type="button">
+          <span aria-hidden="true">＋</span> 新增天數
+        </button>
+        <button id="copyTextBtn" class="btn btn-ghost" type="button" title="複製純文字行程，方便貼到 LINE">
+          複製行程
+        </button>
+        <button id="resetBtn" class="btn btn-ghost btn-subtle-danger" type="button" title="還原成原本的釜山 6 日預設行程">
+          重設預設
+        </button>
+      </div>
+    </section>
+
+    <!-- Day Cards Grid -->
+    <section id="daysGrid" class="days-grid" aria-live="polite"></section>
+
+    <footer class="page-footer">
+      <span>BUSAN TRAVEL NOTEBOOK</span>
+      <span>·</span>
+      <span id="lastUpdatedText">尚無編輯紀錄</span>
+    </footer>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Day Edit / Add Modal -->
+  <div id="dayModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kr">일정 카드 설정</span>
+          <h2 id="dayModalTitle" class="modal-title">編輯天數卡片</h2>
+        </div>
+        <button id="closeDayModal" class="icon-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+
+      <form id="dayModalForm" class="modal-form">
+        <input id="dayModalId" type="hidden" />
+        <div class="form-field">
+          <label for="dayTitleInput">當日主題</label>
+          <input id="dayTitleInput" type="text" required maxlength="60" placeholder="例如：海雲台・青沙浦" />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="dayDateInput">日期</label>
+            <input id="dayDateInput" type="text" maxlength="30" placeholder="例如：4/07（三）" />
+          </div>
+          <div class="form-field">
+            <label for="dayKoreanInput">韓文地區小標（選填）</label>
+            <input id="dayKoreanInput" type="text" maxlength="30" placeholder="例如：해운대 · 청사포" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>卡片色系</label>
+          <div id="accentPicker" class="accent-picker">
+            <button type="button" class="accent-swatch" data-accent="ocean" title="釜山海藍"></button>
+            <button type="button" class="accent-swatch" data-accent="sky" title="青沙浦晴空"></button>
+            <button type="button" class="accent-swatch" data-accent="terracotta" title="甘川暖橘"></button>
+            <button type="button" class="accent-swatch" data-accent="sage" title="機張海松"></button>
+            <button type="button" class="accent-swatch" data-accent="lavender" title="廣安里暮紫"></button>
+            <button type="button" class="accent-swatch" data-accent="sand" title="海雲台細沙"></button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="deleteDayFromModal" type="button" class="btn btn-danger-outline" hidden>刪除此天</button>
+          <div class="modal-actions-right">
+            <button id="cancelDayModal" type="button" class="btn btn-ghost">取消</button>
+            <button type="submit" class="btn btn-primary">儲存設定</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Dialog -->
+  <div id="confirmModal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-head">
+        <h2 id="confirmTitle" class="modal-title">重設為預設行程？</h2>
+        <button id="closeConfirmModal" class="icon-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <p id="confirmMessage" class="modal-desc">
+        這會將所有卡片還原成原本的釜山 Day 1–Day 6 預設行程，並同步更新給所有在線旅伴。
+      </p>
+      <div class="modal-actions">
+        <div></div>
+        <div class="modal-actions-right">
+          <button id="cancelConfirmBtn" type="button" class="btn btn-ghost">取消</button>
+          <button id="acceptConfirmBtn" type="button" class="btn btn-danger">確定重設</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

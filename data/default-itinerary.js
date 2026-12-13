@@ -1,0 +1,247 @@
+function createDefaultItinerary() {
+  return {
+    title: '釜山 6 日慢遊手帖',
+    subtitle: 'BUSAN TRIP · 2026.04.06 — 04.11',
+    updatedAt: new Date().toISOString(),
+    days: [
+      {
+        id: 'day-1',
+        dayNumber: 1,
+        date: '4/06（二）',
+        title: '抵達與入住',
+        koreanTag: '해운대 · 광안리',
+        accent: 'ocean',
+        items: [
+          {
+            id: 'd1-i1',
+            text: '機場計程車 → 廣安里／海雲台住宿',
+            time: '',
+            category: 'transport',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd1-i2',
+            text: '水邊最高豬肉湯飯/ 味贊王鹽烤肉',
+            time: '',
+            category: 'food',
+            note: '',
+            done: false
+          }
+        ]
+      },
+      {
+        id: 'day-2',
+        dayNumber: 2,
+        date: '4/07（三）',
+        title: '海雲台・青沙浦',
+        koreanTag: '해운대 · 청사포',
+        accent: 'sky',
+        items: [
+          {
+            id: 'd2-i1',
+            text: '海雲台市場小吃 / 自然島鹽麵包 / 大海鮑魚粥',
+            time: '',
+            category: 'food',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd2-i2',
+            text: 'SEA LIFE 水族館 / X the Sky 觀景台',
+            time: '',
+            category: 'spot',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd2-i3',
+            text: '天空膠囊列車（青沙浦－尾浦）/ 青沙浦平交道',
+            time: '',
+            category: 'spot',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd2-i4',
+            text: '青沙浦天空步道 / 海岸列車',
+            time: '',
+            category: 'spot',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd2-i5',
+            text: 'Diart 麵包 / 老虎冰淇淋 / Club D Oasis 汗蒸幕',
+            time: '',
+            category: 'relax',
+            note: '',
+            done: false
+          }
+        ]
+      },
+      {
+        id: 'day-3',
+        dayNumber: 3,
+        date: '4/08（四）',
+        title: '甘川・松島・南浦',
+        koreanTag: '감천 · 송도 · 남포',
+        accent: 'terracotta',
+        items: [
+          {
+            id: 'd3-i1',
+            text: '甘川文化村 → 松島海上纜車',
+            time: '',
+            category: 'spot',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd3-i2',
+            text: 'Arte Museum 釜山',
+            time: '',
+            category: 'spot',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd3-i3',
+            text: '札嘎其帝王蟹 / BIFF 糖餅 / 國際市場',
+            time: '',
+            category: 'food',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd3-i4',
+            text: '31cm 海鮮刀削麵 / 海田烤腸',
+            time: '',
+            category: 'food',
+            note: '',
+            done: false
+          }
+        ]
+      },
+      {
+        id: 'day-4',
+        dayNumber: 4,
+        date: '4/09（五）',
+        title: '機張海岸線',
+        koreanTag: '기장 해안',
+        accent: 'sage',
+        items: [
+          {
+            id: 'd4-i1',
+            text: 'Skyline Luge 斜坡滑車',
+            time: '',
+            category: 'spot',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd4-i2',
+            text: '機張末家鮑魚粥',
+            time: '',
+            category: 'food',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd4-i3',
+            text: 'CORALANI 海景咖啡',
+            time: '',
+            category: 'cafe',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd4-i4',
+            text: '樂天 Outlet 東釜山店',
+            time: '',
+            category: 'shopping',
+            note: '',
+            done: false
+          }
+        ]
+      },
+      {
+        id: 'day-5',
+        dayNumber: 5,
+        date: '4/10（六）',
+        title: '廣安里慢活',
+        koreanTag: '광안리 슬로우',
+        accent: 'lavender',
+        items: [
+          {
+            id: 'd5-i1',
+            text: 'Allsunday 貝果 / Nasari 食堂 / 安木豬肉湯飯',
+            time: '',
+            category: 'food',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd5-i2',
+            text: 'Coffee & Bakery / 83獬豸',
+            time: '',
+            category: 'cafe',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd5-i3',
+            text: '廣安里海灘散步與夜景',
+            time: '',
+            category: 'relax',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd5-i4',
+            text: '週六廣安里無人機秀',
+            time: '',
+            category: 'spot',
+            note: '',
+            done: false
+          }
+        ]
+      },
+      {
+        id: 'day-6',
+        dayNumber: 6,
+        date: '4/11（日）',
+        title: '悠閒返程',
+        koreanTag: '김해공항 귀국',
+        accent: 'sand',
+        items: [
+          {
+            id: 'd6-i1',
+            text: 'Egg Drop 三明治 / DUPLIT 咖啡',
+            time: '',
+            category: 'cafe',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd6-i2',
+            text: '搭乘金海機場巴士',
+            time: '',
+            category: 'transport',
+            note: '',
+            done: false
+          },
+          {
+            id: 'd6-i3',
+            text: '15:00 金海機場返程（TW675）',
+            time: '',
+            category: 'transport',
+            note: '',
+            done: false
+          }
+        ]
+      }
+    ]
+  };
+}
+
+module.exports = { createDefaultItinerary };

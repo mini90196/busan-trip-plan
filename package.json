@@ -1,0 +1,12 @@
+{
+  "name": "busan-trip-plan",
+  "version": "1.0.0",
+  "description": "韓風釜山 6 日行程即時共編 Web App（免登入、線上同步與在線燈號）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
