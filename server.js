@@ -10,6 +10,12 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'itinerary.json');
 
+// Optional Upstash Redis REST API for permanent cloud persistence (zero dependencies)
+const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim().replace(/^["']|["']$/g, '');
+const REDIS_KEY = (process.env.UPSTASH_REDIS_KEY || 'busan:itinerary:v1').trim();
+const USE_UPSTASH = Boolean(UPSTASH_URL && UPSTASH_TOKEN);
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -20,14 +26,43 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
-// In-memory state synced to disk
-let itinerary = loadItinerary();
+// In-memory state synced to Upstash Redis (cloud) or local disk
+let itinerary = createDefaultItinerary();
 
 // Active SSE clients: Map<connectionId, { res, clientId, name, color, editingDayId, joinedAt, lastSeen }>
 const connections = new Map();
 let nextConnId = 1;
 
-function loadItinerary() {
+async function upstashCommand(commandArray) {
+  const res = await fetch(UPSTASH_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${UPSTASH_TOKEN}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(commandArray)
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Upstash HTTP ${res.status}: ${errText.slice(0, 200)}`);
+  }
+
+  const data = await res.json();
+  if (data.error) {
+    throw new Error(`Upstash error: ${data.error}`);
+  }
+  return data.result;
+}
+
+function saveLocalFile(data) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmpPath = `${DATA_FILE}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
+  fs.renameSync(tmpPath, DATA_FILE);
+}
+
+function loadLocalFile() {
   try {
     if (fs.existsSync(DATA_FILE)) {
       const raw = fs.readFileSync(DATA_FILE, 'utf-8');
@@ -37,22 +72,61 @@ function loadItinerary() {
       }
     }
   } catch (err) {
-    console.error('[Store] Failed to read itinerary.json, falling back to default:', err.message);
+    console.error('[Store] Failed to read local itinerary.json:', err.message);
   }
+  return null;
+}
+
+async function loadItinerary() {
+  if (USE_UPSTASH) {
+    try {
+      const raw = await upstashCommand(['GET', REDIS_KEY]);
+      if (typeof raw === 'string' && raw.trim()) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.days)) {
+          console.log(`[Store] Loaded itinerary from Upstash Redis (${REDIS_KEY})`);
+          return parsed;
+        }
+      }
+      // First run on fresh Redis: seed with default Busan 6-day itinerary
+      const defaults = createDefaultItinerary();
+      await upstashCommand(['SET', REDIS_KEY, JSON.stringify(defaults)]);
+      console.log(`[Store] Seeded default itinerary into Upstash Redis (${REDIS_KEY})`);
+      return defaults;
+    } catch (err) {
+      console.error('[Store] Failed to load from Upstash Redis, falling back to local/default:', err.message);
+    }
+  }
+
+  const local = loadLocalFile();
+  if (local) return local;
+
   const defaults = createDefaultItinerary();
-  saveItinerary(defaults);
+  try {
+    saveLocalFile(defaults);
+  } catch (err) {
+    console.error('[Store] Failed to write local default file:', err.message);
+  }
   return defaults;
 }
 
-function saveItinerary(data) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmpPath = `${DATA_FILE}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
-  fs.renameSync(tmpPath, DATA_FILE);
+async function saveItinerary(data) {
+  if (USE_UPSTASH) {
+    await upstashCommand(['SET', REDIS_KEY, JSON.stringify(data)]);
+  }
+  try {
+    saveLocalFile(data);
+  } catch (err) {
+    // Non-fatal when Upstash is active
+    if (!USE_UPSTASH) throw err;
+  }
+}
+
+function getStorageMode() {
+  return USE_UPSTASH ? 'upstash' : 'local';
 }
 
 function getPresenceList() {
-  // Deduplicate by clientId if a client reconnects briefly
   const byClient = new Map();
   for (const conn of connections.values()) {
     byClient.set(conn.clientId, {
@@ -197,7 +271,11 @@ const server = http.createServer(async (req, res) => {
 
   // Healthcheck for Render / container orchestrators
   if (req.method === 'GET' && pathname === '/healthz') {
-    sendJson(res, 200, { status: 'ok', onlineCount: getPresenceList().length });
+    sendJson(res, 200, {
+      status: 'ok',
+      storage: getStorageMode(),
+      onlineCount: getPresenceList().length
+    });
     return;
   }
 
@@ -231,13 +309,13 @@ const server = http.createServer(async (req, res) => {
     // Initial state snapshot for newly connected client
     res.write(`event: init\ndata: ${JSON.stringify({
       itinerary,
+      storage: getStorageMode(),
       presence: {
         onlineCount: getPresenceList().length,
         users: getPresenceList()
       }
     })}\n\n`);
 
-    // Notify everyone else of updated online presence
     broadcastPresence();
 
     req.on('close', () => {
@@ -251,6 +329,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && pathname === '/api/itinerary') {
     sendJson(res, 200, {
       itinerary,
+      storage: getStorageMode(),
       presence: {
         onlineCount: getPresenceList().length,
         users: getPresenceList()
@@ -259,16 +338,18 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Update itinerary and broadcast to all online users
+  // Update itinerary and persist + broadcast to all online users
   if (req.method === 'PUT' && pathname === '/api/itinerary') {
     try {
       const body = await readJsonBody(req);
-      itinerary = sanitizeItinerary(body);
-      saveItinerary(itinerary);
+      const next = sanitizeItinerary(body);
+      await saveItinerary(next);
+      itinerary = next;
       broadcast('itinerary', itinerary);
-      sendJson(res, 200, { ok: true, itinerary });
+      sendJson(res, 200, { ok: true, storage: getStorageMode(), itinerary });
     } catch (err) {
-      sendJson(res, 400, { ok: false, error: err.message });
+      console.error('[API] PUT /api/itinerary failed:', err.message);
+      sendJson(res, 500, { ok: false, error: err.message });
     }
     return;
   }
@@ -277,13 +358,15 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && pathname === '/api/itinerary/reset') {
     try {
       const body = await readJsonBody(req);
-      itinerary = createDefaultItinerary();
-      itinerary.updatedBy = sanitizeText(body.updatedBy || '', 40);
-      saveItinerary(itinerary);
+      const next = createDefaultItinerary();
+      next.updatedBy = sanitizeText(body.updatedBy || '', 40);
+      await saveItinerary(next);
+      itinerary = next;
       broadcast('itinerary', itinerary);
-      sendJson(res, 200, { ok: true, itinerary });
+      sendJson(res, 200, { ok: true, storage: getStorageMode(), itinerary });
     } catch (err) {
-      sendJson(res, 400, { ok: false, error: err.message });
+      console.error('[API] POST /api/itinerary/reset failed:', err.message);
+      sendJson(res, 500, { ok: false, error: err.message });
     }
     return;
   }
@@ -338,8 +421,13 @@ const server = http.createServer(async (req, res) => {
   res.end('Method Not Allowed');
 });
 
-server.listen(PORT, HOST, () => {
-  console.log(`\n  ✦ 釜山行程共編 Web App 已啟動`);
-  console.log(`  ➜ 本機開啟：http://localhost:${PORT}`);
-  console.log(`  ➜ 資料儲存：${DATA_FILE}\n`);
-});
+async function start() {
+  itinerary = await loadItinerary();
+  server.listen(PORT, HOST, () => {
+    console.log(`\n  ✦ 釜山行程共編 Web App 已啟動`);
+    console.log(`  ➜ 本機開啟：http://localhost:${PORT}`);
+    console.log(`  ➜ 儲存模式：${USE_UPSTASH ? `Upstash Redis 雲端永久儲存 (${REDIS_KEY})` : `本機檔案 (${DATA_FILE})`}\n`);
+  });
+}
+
+start();

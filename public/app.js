@@ -38,6 +38,7 @@
 
   const state = {
     itinerary: null,
+    storage: 'local',
     presence: { onlineCount: 0, users: [] },
     connectionStatus: 'connecting', // connecting | online | offline
     selectedDayId: 'all',
@@ -70,6 +71,7 @@
     addDayBtn: document.getElementById('addDayBtn'),
     copyTextBtn: document.getElementById('copyTextBtn'),
     resetBtn: document.getElementById('resetBtn'),
+    storageModeText: document.getElementById('storageModeText'),
     lastUpdatedText: document.getElementById('lastUpdatedText'),
     toast: document.getElementById('toast'),
     dayModal: document.getElementById('dayModal'),
@@ -186,6 +188,7 @@
       const payload = JSON.parse(evt.data);
       state.connectionStatus = 'online';
       state.itinerary = payload.itinerary;
+      state.storage = payload.storage || 'local';
       state.presence = payload.presence || { onlineCount: 1, users: [] };
       renderAll();
     });
@@ -358,6 +361,9 @@
 
     const by = state.itinerary.updatedBy ? `由 ${state.itinerary.updatedBy} 更新 · ` : '最後更新 · ';
     els.lastUpdatedText.textContent = `${by}${formatTimestamp(state.itinerary.updatedAt)}`;
+    if (els.storageModeText) {
+      els.storageModeText.textContent = state.storage === 'upstash' ? '☁️ 雲端永久保存' : '本機檔案模式';
+    }
   }
 
   function renderFilters() {
