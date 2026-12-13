@@ -106,6 +106,9 @@
   };
 
   let eventSource = null;
+  let syncTimer = null;
+  let syncMode = 'sse'; // 'sse' | 'vercel'
+  let activeEditingDayId = null;
   let toastTimer = null;
 
   function loadOrCreateIdentity() {
@@ -181,14 +184,33 @@
     return `${mm}/${dd} ${hh}:${min}`;
   }
 
-  // Real-time SSE connection
-  function connectRealtime() {
+  // Auto-detect backend mode: Vercel Serverless (/api/sync) vs Node SSE (/api/events)
+  async function connectRealtime() {
+    state.connectionStatus = 'connecting';
+    renderPresence();
+
+    try {
+      const res = await fetch('/api/healthz', { cache: 'no-store' });
+      if (res.ok) {
+        const info = await res.json();
+        if (info && info.mode === 'vercel') {
+          syncMode = 'vercel';
+          startVercelSync();
+          return;
+        }
+      }
+    } catch {
+      // Fallback to SSE
+    }
+
+    syncMode = 'sse';
+    startSseSync();
+  }
+
+  function startSseSync() {
     if (eventSource) {
       eventSource.close();
     }
-
-    state.connectionStatus = 'connecting';
-    renderPresence();
 
     const params = new URLSearchParams({
       clientId: identity.clientId,
@@ -233,16 +255,97 @@
     };
   }
 
-  async function reportPresence(patch) {
+  async function runVercelSyncOnce() {
+    if (document.visibilityState === 'hidden' && state.itinerary) {
+      return;
+    }
     try {
-      await fetch('/api/presence', {
+      const res = await fetch('/api/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           clientId: identity.clientId,
+          name: identity.name,
+          color: identity.color,
+          editingDayId: activeEditingDayId,
+          knownUpdatedAt: state.itinerary?.updatedAt || ''
+        })
+      });
+      if (!res.ok) throw new Error('Sync failed');
+      const data = await res.json();
+      state.connectionStatus = 'online';
+      if (data.storage) state.storage = data.storage;
+      if (data.presence) state.presence = data.presence;
+
+      const isFirstLoad = !state.itinerary;
+      if (data.changed && data.itinerary) {
+        state.itinerary = data.itinerary;
+        if (isFirstLoad) {
+          renderAll();
+        } else {
+          renderHeaderAndStats();
+          renderFilters();
+          // Avoid disrupting active inline item editing unless remote truly changed
+          if (!state.editingItem && !state.addingInDayId) {
+            renderDaysGrid();
+          }
+          renderPresence();
+          renderLiveEditorBadges();
+        }
+      } else {
+        renderPresence();
+        renderLiveEditorBadges();
+      }
+    } catch {
+      state.connectionStatus = 'offline';
+      renderPresence();
+    }
+  }
+
+  function startVercelSync() {
+    if (syncTimer) clearInterval(syncTimer);
+    runVercelSyncOnce();
+    syncTimer = setInterval(runVercelSyncOnce, 3500);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        runVercelSyncOnce();
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      const body = JSON.stringify({ clientId: identity.clientId, leave: true });
+      if (navigator.sendBeacon) {
+        const blob = new Blob([body], { type: 'application/json' });
+        navigator.sendBeacon('/api/presence?leave=1', blob);
+      }
+    });
+  }
+
+  async function reportPresence(patch) {
+    if (patch.editingDayId !== undefined) {
+      activeEditingDayId = patch.editingDayId || null;
+    }
+    try {
+      const res = await fetch('/api/presence', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientId: identity.clientId,
+          name: identity.name,
+          color: identity.color,
+          editingDayId: activeEditingDayId,
           ...patch
         })
       });
+      if (res.ok && syncMode === 'vercel') {
+        const data = await res.json();
+        if (data.presence) {
+          state.presence = data.presence;
+          renderPresence();
+          renderLiveEditorBadges();
+        }
+      }
     } catch {
       // ignore transient network errors
     }
@@ -269,6 +372,10 @@
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error('Save failed');
+      const saved = await res.json();
+      if (saved?.itinerary?.updatedAt) {
+        state.itinerary.updatedAt = saved.itinerary.updatedAt;
+      }
       if (toastMsg) showToast(toastMsg);
     } catch {
       showToast('同步失敗，請檢查連線');

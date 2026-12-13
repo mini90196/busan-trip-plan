@@ -292,10 +292,11 @@ const server = http.createServer(async (req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const { pathname, searchParams } = parsedUrl;
 
-  // Healthcheck for Render / container orchestrators
-  if (req.method === 'GET' && pathname === '/healthz') {
+  // Healthcheck for Render / container orchestrators & mode detection
+  if (req.method === 'GET' && (pathname === '/healthz' || pathname === '/api/healthz')) {
     sendJson(res, 200, {
       status: 'ok',
+      mode: 'sse',
       storage: getStorageMode(),
       onlineCount: getPresenceList().length
     });
