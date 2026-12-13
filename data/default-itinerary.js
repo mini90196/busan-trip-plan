@@ -134,7 +134,7 @@ function createDefaultItinerary() {
           },
           {
             id: 'd3-i4',
-            text: '31cm 海鮮刀削麵 / 海田烤腸',
+            text: '31cm 海鮮刀削麵',
             time: '',
             category: 'food',
             note: '',
